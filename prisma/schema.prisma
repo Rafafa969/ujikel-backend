@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Users {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String    @unique
+  password  String
+  role      String
+  createdAt DateTime  @default(now())
+
+  orders   Orders[]
+}
+
+model Products {
+  id          Int      @id @default(autoincrement())
+  name        String
+  type        String
+  price       Float
+  stock       Int
+  image       String?
+  description String?  @db.Text
+
+  cartItems    CartItem[]
+  orderDetails OrderDetails[]
+}
+
+model Cart {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @unique
+  cartItems CartItem[]
+  createdAt DateTime @default(now())
+}
+
+model CartItem {
+  id       Int      @id @default(autoincrement())
+  cartId   Int
+  productId Int
+  qty      Int
+  price    Float?
+  cart     Cart     @relation(fields: [cartId], references: [id])
+  product  Products @relation(fields: [productId], references: [id])
+}
+
+model Orders {
+  id          Int        @id @default(autoincrement())
+  userId      Int
+  orderCode   String     @unique
+  totalPrice  Float
+  status      String
+  createdAt   DateTime   @default(now())
+
+  user          Users          @relation(fields: [userId], references: [id])
+  orderDetails OrderDetails[]
+  payment      Payment?
+}
+
+model OrderDetails {
+  id        Int   @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  qty       Int
+  price     Float
+
+  order    Orders   @relation(fields: [orderId], references: [id])
+  product  Products @relation(fields: [productId], references: [id])
+}
+
+model Payment {
+  id        Int     @id @default(autoincrement())
+  orderId   Int     @unique
+  evidence String
+  status   String
+
+  order    Orders   @relation(fields: [orderId], references: [id])
+}
